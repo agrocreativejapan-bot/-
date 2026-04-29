@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agro Creative 見積もり</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans',sans-serif;background:#f5f5f3;color:#1a1a1a;font-size:16px;}
+header{background:#fff;border-bottom:1px solid #e5e5e5;padding:14px 16px;position:sticky;top:0;z-index:10;}
+header h1{font-size:16px;font-weight:600;color:#1a1a1a;}
+header p{font-size:12px;color:#888;margin-top:2px;}
+.container{padding:12px 12px 120px;}
+.sec{background:#fff;border-radius:12px;margin-bottom:10px;overflow:hidden;border:1px solid #e5e5e5;}
+.sec-hdr{display:flex;align-items:center;padding:13px 14px;cursor:pointer;gap:8px;user-select:none;}
+.sec-hdr .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.sec-hdr .lbl{flex:1;font-size:14px;font-weight:600;}
+.sec-hdr .amt{font-size:12px;color:#888;}
+.sec-hdr .arr{font-size:11px;color:#bbb;transition:transform .2s;}
+.sec-hdr.open .arr{transform:rotate(90deg);}
+.items{display:none;}
+.items.open{display:block;}
+.item{padding:10px 14px;border-top:1px solid #f0f0f0;}
+.item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px;}
+.item-name{font-size:13px;font-weight:500;flex:1;line-height:1.4;}
+.item-price{font-size:12px;color:#888;white-space:nowrap;margin-top:1px;}
+.item-note{font-size:11px;color:#aaa;margin-bottom:7px;line-height:1.4;}
+.item-ctrl{display:flex;align-items:center;justify-content:space-between;}
+.qty-row{display:flex;align-items:center;}
+.qty-btn{width:44px;height:44px;border:1px solid #ddd;background:#fafafa;color:#1a1a1a;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;}
+.qty-btn:first-child{border-radius:8px 0 0 8px;}
+.qty-btn:last-child{border-radius:0 8px 8px 0;}
+.qty-btn:active{background:#eee;}
+.qty-num{width:48px;height:44px;border:1px solid #ddd;border-left:none;border-right:none;text-align:center;font-size:15px;background:#fff;color:#1a1a1a;}
+.item-total{font-size:14px;font-weight:600;color:#1a1a1a;min-width:70px;text-align:right;}
+.item-total.zero{color:#ccc;font-weight:400;}
+.sticky-summary{position:sticky;bottom:0;background:#fff;border-top:1px solid #e5e5e5;padding:12px 16px;box-shadow:0 -4px 12px rgba(0,0,0,0.06);}
+.s-rows{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;}
+.s-row{display:flex;justify-content:space-between;font-size:13px;color:#888;}
+.s-total{display:flex;justify-content:space-between;font-size:20px;font-weight:700;color:#1a1a1a;}
+.reset-btn{width:100%;margin-top:10px;padding:12px;border:1px solid #ddd;border-radius:8px;background:#fafafa;font-size:13px;color:#888;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.reset-btn:active{background:#eee;}
+.dot-kikaku{background:#5DCAA5;}
+.dot-satsuei{background:#378ADD;}
+.dot-henshu{background:#7F77DD;}
+.dot-other{background:#EF9F27;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Agro Creative 見積もり</h1>
+  <p>項目を選んで数量を入力してください</p>
+</header>
+
+<div class="container">
+  <div id="secs"></div>
+</div>
+
+<div class="sticky-summary">
+  <div class="s-rows">
+    <div class="s-row"><span>小計</span><span id="sub">¥0</span></div>
+    <div class="s-row"><span>消費税（10%）</span><span id="tax">¥0</span></div>
+  </div>
+  <div class="s-total"><span>合計</span><span id="grand">¥0</span></div>
+  <button class="reset-btn" onclick="resetAll()">リセット</button>
+</div>
+
+<script>
+const D=[
+  {s:"企画・制作",dot:"dot-kikaku",items:[
+    {n:"企画構成費",note:"コンセプト/企画",p:80000,q:0},
+    {n:"コンテ製作",note:"",p:60000,q:0},
+    {n:"ロケハン",note:"交通費は別途",p:15000,q:0},
+    {n:"ロケ地選定/渉外",note:"",p:30000,q:0},
+    {n:"制作管理",note:"プロジェクト進行の管理・調整",p:0,q:0},
+  ]},
+  {s:"撮影",dot:"dot-satsuei",items:[
+    {n:"ディレクター",note:"",p:80000,q:0},
+    {n:"撮影監督・DOP（兼カメラマン）",note:"",p:60000,q:0},
+    {n:"2カメ カメラマン",note:"",p:50000,q:0},
+    {n:"ドローン",note:"",p:150000,q:0},
+    {n:"アシスタント",note:"",p:30000,q:0},
+    {n:"音声ディレクター",note:"",p:80000,q:0},
+    {n:"ヘアメイク",note:"",p:50000,q:0},
+    {n:"スタイリスト",note:"",p:50000,q:0},
+    {n:"衣装考案",note:"ポーズ考案・リース代等は別途",p:0,q:0},
+    {n:"現場諸経費",note:"交通費・現地食費・雑費",p:0,q:0},
+  ]},
+  {s:"編集",dot:"dot-henshu",items:[
+    {n:"動画編集費（本編）",note:"修正2回まで・尺により変動",p:200000,q:0},
+    {n:"SNSショート",note:"30秒以内",p:100000,q:0},
+    {n:"インタビュー動画",note:"5分想定",p:100000,q:0},
+    {n:"音楽選曲・使用料",note:"5曲提案・2回まで",p:10000,q:0},
+    {n:"文字起こし",note:"5分想定",p:10000,q:0},
+    {n:"デザイン",note:"タイトル/テロップ/グラフィック一式",p:50000,q:0},
+    {n:"モーショングラフィック",note:"テロップ/タイトル/グラフ等",p:100000,q:0},
+    {n:"ナレーション",note:"ナレーターアサインのみ",p:70000,q:0},
+    {n:"撮影データ",note:"HDD別途・納品後3ヶ月保管",p:10000,q:0},
+  ]},
+  {s:"その他",dot:"dot-other",items:[
+    {n:"キャッチコピー",note:"内容やライターによって変動",p:100000,q:0},
+    {n:"オリジナル楽曲制作",note:"内容やプロデューサーによって変動",p:150000,q:0},
+    {n:"変更費",note:"企画承認後の変更・規定超え（1日）",p:50000,q:0},
+  ]},
+];
+
+const fmt=n=>"¥"+n.toLocaleString("ja-JP");
+
+function calc(){
+  let total=0;
+  D.forEach((sec,si)=>{
+    let st=0;
+    sec.items.forEach((it,ii)=>{
+      const v=it.p*it.q;
+      const el=document.getElementById(`t${si}-${ii}`);
+      if(el){el.textContent=it.q>0?fmt(v):"—";el.className="item-total"+(it.q>0?"":" zero");}
+      st+=v;
+    });
+    const b=document.getElementById(`b${si}`);
+    if(b)b.textContent=st>0?fmt(st):"";
+    total+=st;
+  });
+  const tax=Math.round(total*0.1);
+  document.getElementById("sub").textContent=fmt(total);
+  document.getElementById("tax").textContent=fmt(tax);
+  document.getElementById("grand").textContent=fmt(total+tax);
+}
+
+function chg(si,ii,d){
+  D[si].items[ii].q=Math.max(0,D[si].items[ii].q+d);
+  const el=document.getElementById(`q${si}-${ii}`);
+  if(el)el.value=D[si].items[ii].q;
+  calc();
+}
+
+function setQ(si,ii,v){
+  D[si].items[ii].q=Math.max(0,parseInt(v)||0);
+  calc();
+}
+
+function tog(si){
+  document.getElementById(`h${si}`).classList.toggle("open");
+  document.getElementById(`i${si}`).classList.toggle("open");
+}
+
+function resetAll(){
+  D.forEach(s=>s.items.forEach(it=>it.q=0));
+  document.querySelectorAll(".qty-num").forEach(e=>e.value=0);
+  document.querySelectorAll(".item-total").forEach(e=>{e.textContent="—";e.className="item-total zero";});
+  document.querySelectorAll(".sec-hdr .amt").forEach(e=>e.textContent="");
+  calc();
+}
+
+const root=document.getElementById("secs");
+D.forEach((sec,si)=>{
+  const wrap=document.createElement("div");
+  wrap.className="sec";
+  const rows=sec.items.map((it,ii)=>`
+    <div class="item">
+      <div class="item-top">
+        <div class="item-name">${it.n}</div>
+        <div class="item-price">${it.p>0?fmt(it.p):"要相談"}</div>
+      </div>
+      ${it.note?`<div class="item-note">${it.note}</div>`:""}
+      <div class="item-ctrl">
+        <div class="qty-row">
+          <button class="qty-btn" onclick="chg(${si},${ii},-1)">−</button>
+          <input class="qty-num" id="q${si}-${ii}" type="number" min="0" value="0" oninput="setQ(${si},${ii},this.value)">
+          <button class="qty-btn" onclick="chg(${si},${ii},1)">＋</button>
+        </div>
+        <div class="item-total zero" id="t${si}-${ii}">—</div>
+      </div>
+    </div>`).join("");
+  wrap.innerHTML=`
+    <div class="sec-hdr open" id="h${si}" onclick="tog(${si})">
+      <div class="dot ${sec.dot}"></div>
+      <span class="lbl">${sec.s}</span>
+      <span class="amt" id="b${si}"></span>
+      <span class="arr">▶</span>
+    </div>
+    <div class="items open" id="i${si}">${rows}</div>`;
+  root.appendChild(wrap);
+});
+</script>
+</body>
+</html>
